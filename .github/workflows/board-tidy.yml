@@ -1,0 +1,34 @@
+name: Board tidy
+
+# Weekly upkeep of the "Humans Project" board (github.com/orgs/nobodies-collective/projects/1).
+# Moves closed issues to Done, adds missing open issues from both repos, and asks on an issue
+# when a PR that mentions it merged. Everything else lands in the job summary for a human.
+# Off the PR path: it never runs on a push or a pull request.
+#
+# Needs secret BOARD_TIDY_TOKEN: GITHUB_TOKEN cannot reach org projects. Use a classic PAT
+# (scopes: project, public_repo) of a bot account, so it can also comment on peterdrier/Humans.
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'  # Monday 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Report only, change nothing
+        type: boolean
+        default: true
+
+permissions: {}
+
+jobs:
+  tidy:
+    # The fork syncs this file too; only the org repo owns the board.
+    if: github.repository == 'nobodies-collective/Humans'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tidy the board
+        env:
+          GH_TOKEN: ${{ secrets.BOARD_TIDY_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: python3 scripts/board-tidy.py $DRY_RUN >> "$GITHUB_STEP_SUMMARY"
